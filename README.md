@@ -1,4 +1,4 @@
-# Library Organizer
+# Calibre Library Cleaner
 
 ![license](https://img.shields.io/badge/license-MIT-blue.svg)
 ![python](https://img.shields.io/badge/python-3.12-blue.svg)
@@ -41,8 +41,8 @@ unattended on a home NAS via Docker.
 ## Quick start
 
 ```bash
-git clone https://github.com/gmwestrup/library-organizer.git
-cd library-organizer
+git clone https://github.com/gmwestrup/calibre-library-cleaner.git
+cd calibre-library-cleaner
 cp docker-compose.yml docker-compose.override.yml   # edit the three volume paths
 sudo docker-compose -f docker-compose.yml -f docker-compose.override.yml up -d --build
 ```
@@ -54,7 +54,7 @@ file is the cleaner option if you plan to `git pull` updates later.)
 ## Deploy on a NAS (Docker)
 
 ```bash
-cd /path/to/library-organizer   # or wherever you put this folder
+cd /path/to/calibre-library-cleaner   # or wherever you put this folder
 # edit docker-compose.yml volume paths first
 sudo docker-compose up -d --build
 ```

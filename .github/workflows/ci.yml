@@ -24,4 +24,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build image
-        run: docker build -t library-organizer:ci .
+        run: docker build -t calibre-library-cleaner:ci .
