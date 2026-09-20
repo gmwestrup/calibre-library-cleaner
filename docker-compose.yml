@@ -1,0 +1,16 @@
+services:
+  library-organizer:
+    build: .
+    container_name: library-organizer-v2
+    ports:
+      - "8720:8720"
+    volumes:
+      # EDIT THESE THREE PATHS for your NAS layout.
+      # Source is mounted READ-ONLY — the OS itself guarantees the
+      # organizer can never touch your originals.
+      - /path/to/messy-books:/source:ro
+      - /path/to/staged-books:/staged
+      - /path/to/library-organizer:/data
+    environment:
+      - ONLINE_LOOKUP=0   # set to 1 to enable Google Books lookups
+    restart: unless-stopped

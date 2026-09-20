@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  compile-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Byte-compile (catches syntax errors)
+        run: python -m py_compile core.py app.py
+
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: compile-check
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t library-organizer:ci .

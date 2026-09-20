@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Runtime data — never commit the decisions DB, logs, or staged output
+/data/
+*.db
+*.db-wal
+*.db-shm
+.organizer-plan.json
+
+# Local override for NAS paths — keep the template committed, not your edit
+docker-compose.override.yml
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
