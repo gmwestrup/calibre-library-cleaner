@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and versioning follows [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.2.0] — 2026-09-20
+
+### Changed
+- Renamed project from `library-organizer` to `calibre-library-cleaner`
+  throughout: README title and clone URL, Docker service/container name,
+  the NAS volume path example, the git remote, and the CI image tag.
+
+## [0.1.0] — 2026-09-20
+
+### Added
+- Initial public release: Flask web app (`app.py` + `core.py`) for
+  cleaning up large ebook/audiobook libraries before importing into
+  Calibre or Audiobookshelf.
+- SHA-256 exact-duplicate detection with format grouping (epub + mobi +
+  pdf of the same book share one staged folder).
+- Best-copy scoring when the same book/format appears more than once;
+  losers are logged, never deleted.
+- Persistent SQLite decisions database: processed-file cache for
+  incremental re-runs, remembered author-merge aliases, and per-book
+  metadata corrections keyed by file hash.
+- Fuzzy author-variant clustering with one-click merge groups.
+- Calibre-compatible `metadata.opf` sidecar written into every staged
+  book folder (title, authors + sort names, series/index, ISBN,
+  language, tags).
+- Quarantine folder for zero-byte and corrupt source files.
+- Full copy journal (source → destination) as an undo map; originals
+  are never modified — the source is mounted read-only.
+- Docker + docker-compose deployment for NAS hosting.
+- GitHub Actions CI: byte-compiles `core.py`/`app.py` and builds the
+  Docker image on every push.
+- MIT license.

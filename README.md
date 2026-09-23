@@ -15,6 +15,10 @@ into [Calibre](https://calibre-ebook.com/) and
 [Audiobookshelf](https://www.audiobookshelf.org/), and for running
 unattended on a home NAS via Docker.
 
+![Pipeline: source scan through Calibre import](docs/images/pipeline.svg)
+
+![Before and after: messy author folders merged into a clean tree](docs/images/before-after.svg)
+
 ## Contents
 
 - [What's new in v2](#whats-new-in-v2)
@@ -24,6 +28,7 @@ unattended on a home NAS via Docker.
 - [Workflow](#workflow)
 - [Configuration](#configuration)
 - [Notes](#notes)
+- [Changelog](CHANGELOG.md)
 
 ## What's new in v2
 
@@ -116,3 +121,7 @@ Set via environment variables (see `docker-compose.yml`):
 ## License
 
 [MIT](LICENSE) — © gmwestrup
+
+---
+
+See [CHANGELOG.md](CHANGELOG.md) for the version history of this project.
