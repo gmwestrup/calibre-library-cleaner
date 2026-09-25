@@ -1,5 +1,5 @@
 """
-Library Organizer v2 — core engine
+Calibre Library Cleaner — core engine
 ==================================
 Scans a messy ebook/audiobook tree, resolves metadata, dedupes by content
 hash, canonicalizes author names, and stages files into a clean
@@ -26,6 +26,8 @@ Originals are ALWAYS read-only: this engine only ever copies.
 """
 
 from __future__ import annotations
+
+__version__ = "1.0.0"
 
 import hashlib
 import json

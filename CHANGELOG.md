@@ -7,6 +7,23 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-09-25
+
+First tagged release. Calibre Library Cleaner is now maintained as its
+own standalone project — the unified "Library Organizer" tool is a
+separate, differently-scoped script and is not related past this point.
+
+### Added
+- `__version__` in `core.py`, imported by `app.py`; shown in the page
+  header and printed at startup alongside the source/destination mount
+  status.
+
+### Fixed
+- Removed leftover "Library Organizer v2" branding from the web UI
+  (page title, header) and module docstrings, left over from this
+  project's origin as a fork — replaced with "Calibre Library Cleaner"
+  throughout.
+
 ## [0.2.0] — 2026-09-20
 
 ### Changed

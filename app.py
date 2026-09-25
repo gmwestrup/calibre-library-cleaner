@@ -1,5 +1,5 @@
 """
-Library Organizer v2 — web edition
+Calibre Library Cleaner — web edition
 Flask UI over core.Engine. Runs in Docker on the NAS.
 
 Environment:
@@ -16,7 +16,7 @@ from pathlib import Path
 
 from flask import Flask, jsonify, render_template_string, request
 
-from core import Engine
+from core import Engine, __version__
 
 SOURCE = Path(os.environ.get("SOURCE_DIR", "/source"))
 DEST = Path(os.environ.get("DEST_DIR", "/staged"))
@@ -35,7 +35,7 @@ def _busy() -> bool:
 
 @app.get("/")
 def index():
-    return render_template_string(PAGE)
+    return render_template_string(PAGE, version=__version__)
 
 
 @app.get("/api/state")
@@ -148,7 +148,7 @@ PAGE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Library Organizer v2</title>
+<title>Calibre Library Cleaner</title>
 <style>
 :root{
   --ink:#22303c; --ink-soft:#5b6b78; --paper:#f2f4f6; --card:#ffffff;
@@ -223,7 +223,8 @@ td[contenteditable]:focus{background:#eef7f6;border-bottom-color:var(--accent)}
 </head>
 <body>
 <header>
-  <h1>Library Organizer <span style="color:var(--accent)">v2</span></h1>
+  <h1>Calibre Library <span style="color:var(--accent)">Cleaner</span>
+    <span class="sub" style="font-size:0.5em;">v{{ version }}</span></h1>
   <span class="sub" id="paths"></span>
 </header>
 
@@ -390,4 +391,7 @@ loadView();
 """
 
 if __name__ == "__main__":
+    print(f"Calibre Library Cleaner v{__version__} starting...  (data folder: {DATA})")
+    print(f"Source mount {SOURCE}: {'OK' if SOURCE.exists() else 'MISSING'}")
+    print(f"Destination mount {DEST}: {'OK' if DEST.exists() else 'MISSING'}")
     app.run(host=os.environ.get("HOST", "0.0.0.0"), port=PORT)
