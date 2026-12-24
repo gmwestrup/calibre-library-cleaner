@@ -14,7 +14,7 @@ import os
 import threading
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template_string, request
+from flask import Flask, jsonify, render_template_string, request, send_from_directory
 
 from core import Engine, __version__
 
@@ -31,6 +31,19 @@ _worker: threading.Thread | None = None
 
 def _busy() -> bool:
     return _worker is not None and _worker.is_alive()
+
+
+ASSETS = Path(__file__).resolve().parent / "assets"
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return send_from_directory(ASSETS, "icon.ico", mimetype="image/x-icon")
+
+
+@app.get("/assets/<path:name>")
+def asset(name):
+    return send_from_directory(ASSETS, name)
 
 
 @app.get("/")
@@ -149,6 +162,8 @@ PAGE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calibre Library Cleaner</title>
+<link rel="icon" type="image/svg+xml" href="/assets/icon-small.svg">
+<link rel="alternate icon" href="/favicon.ico">
 <style>
 :root{
   --ink:#22303c; --ink-soft:#5b6b78; --paper:#f2f4f6; --card:#ffffff;
@@ -160,6 +175,7 @@ PAGE = r"""<!doctype html>
 body{margin:0;background:var(--paper);color:var(--ink);
   font:15px/1.5 system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
 header{display:flex;align-items:baseline;gap:16px;padding:18px 24px 10px}
+.mark{height:34px;width:34px;vertical-align:-9px;margin-right:10px}
 header h1{margin:0;font-size:20px;letter-spacing:.3px}
 header .sub{color:var(--ink-soft);font-size:13px}
 .toolbar{display:flex;gap:10px;align-items:center;padding:0 24px 14px;
@@ -223,7 +239,7 @@ td[contenteditable]:focus{background:#eef7f6;border-bottom-color:var(--accent)}
 </head>
 <body>
 <header>
-  <h1>Calibre Library <span style="color:var(--accent)">Cleaner</span>
+  <h1><img class="mark" src="/assets/icon.svg" alt="">Calibre Library <span style="color:var(--accent)">Cleaner</span>
     <span class="sub" style="font-size:0.5em;">v{{ version }}</span></h1>
   <span class="sub" id="paths"></span>
 </header>

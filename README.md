@@ -1,8 +1,16 @@
-# Calibre Library Cleaner
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" alt="Calibre Library Cleaner" width="520">
+  </picture>
+</p>
 
-![license](https://img.shields.io/badge/license-MIT-blue.svg)
-![python](https://img.shields.io/badge/python-3.12-blue.svg)
-![docker](https://img.shields.io/badge/deploy-docker-2496ED.svg)
+<p align="center">
+<img alt="version" src="https://img.shields.io/badge/version-1.1.0-2e6f6c.svg">
+<img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg">
+<img alt="python" src="https://img.shields.io/badge/python-3.12-blue.svg">
+<img alt="docker" src="https://img.shields.io/badge/deploy-docker-2496ED.svg">
+</p>
 
 Scans a messy ebook/audiobook tree, resolves metadata, dedupes by content
 hash, canonicalizes author names, and **copies** everything into a clean
@@ -117,6 +125,20 @@ Set via environment variables (see `docker-compose.yml`):
   once). Subsequent scans only hash new/changed files.
 - Originals are never modified or moved — mount `SOURCE_DIR` read-only
   (`:ro` in the compose file) so the OS itself guarantees this.
+
+## Branding assets
+
+Everything lives in [`assets/`](assets/):
+
+| File | Use |
+|---|---|
+| `icon.svg`, `icon-small.svg` | App icon (the small one is simplified for 16–32 px) |
+| `icon.ico` | Windows icon, 7 sizes (16–256 px) |
+| `icon-128/256/512.png` | Raster icon |
+| `logo.svg` / `logo.png`, `logo-dark.svg` / `logo-dark.png` | Horizontal logo for light and dark backgrounds |
+| `social-preview.png` | 1280×640 image for the repo's social card |
+
+To use the social card on GitHub: repository **Settings → General → Social preview → Upload an image**.
 
 ## License
 

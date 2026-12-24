@@ -5,6 +5,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY core.py app.py ./
+COPY assets ./assets
 
 ENV SOURCE_DIR=/source \
     DEST_DIR=/staged \

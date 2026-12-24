@@ -7,6 +7,20 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-24
+
+### Added
+- Logo and icon set in `assets/`: SVG icon (plus a simplified small-size
+  variant), 7-size Windows `icon.ico`, PNG exports, light and dark
+  horizontal logos, and a 1280×640 GitHub social preview image.
+- Web UI now shows the icon in the header, serves `/favicon.ico`, and
+  uses the icon as the browser-tab favicon.
+- README header with the logo (switches to the dark logo in GitHub dark
+  mode), a version badge, and a branding-assets table.
+
+### Changed
+- Dockerfile now copies `assets/` into the image.
+
 ## [1.0.0] — 2026-09-25
 
 First tagged release. Calibre Library Cleaner is now maintained as its
