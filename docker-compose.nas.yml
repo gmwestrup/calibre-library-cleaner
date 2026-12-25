@@ -1,0 +1,46 @@
+# Calibre Library Cleaner — NAS compose (Asustor, <your-nas-ip>)
+# Pulls the ready-made image from GitHub Container Registry. No source files,
+# no building on the NAS: this file is all you need.
+#
+# Put it in /path/to/calibre-library-cleaner, then:
+#
+#   cd /path/to/calibre-library-cleaner
+#   sudo docker-compose -f docker-compose.nas.yml pull
+#   sudo docker-compose -f docker-compose.nas.yml up -d
+#
+# Open:  http://<your-nas-ip>:8721
+#
+# Update later: run the same two commands again.
+#
+# EDIT THE TWO BOOK PATHS under "volumes" for your real folders.
+
+version: "3.8"
+
+services:
+  calibre-library-cleaner:
+    image: ghcr.io/gmwestrup/calibre-library-cleaner:latest
+    # To pin a release instead of "latest", use e.g. :1.1.1
+    container_name: calibre-library-cleaner
+
+    # Host networking: this NAS's default bridge network has no internet,
+    # and Google Books lookups (ONLINE_LOOKUP=1) need it. "ports:" is not
+    # used in this mode; the app listens on PORT below.
+    network_mode: host
+
+    environment:
+      - SOURCE_DIR=/source
+      - DEST_DIR=/staged
+      - DATA_DIR=/data
+      - PORT=8721              # 8720 is left free for Library Organizer
+      - ONLINE_LOOKUP=0        # set to 1 to let low-confidence books query Google Books
+      - TZ=America/New_York
+
+    volumes:
+      # Your messy books. Mounted READ-ONLY: the container cannot change them.
+      - /path/to/messy-books:/source:ro
+      # Where the clean Author/Series/Title tree is written (import this into Calibre).
+      - /path/to/staged-books:/staged
+      # Decisions database (organizer.db). Back this folder up.
+      - /path/to/calibre-library-cleaner/data:/data
+
+    restart: unless-stopped

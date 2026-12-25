@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-<img alt="version" src="https://img.shields.io/badge/version-1.1.0-2e6f6c.svg">
+<img alt="version" src="https://img.shields.io/badge/version-1.1.1-2e6f6c.svg">
 <img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg">
 <img alt="python" src="https://img.shields.io/badge/python-3.12-blue.svg">
 <img alt="docker" src="https://img.shields.io/badge/deploy-docker-2496ED.svg">
@@ -31,7 +31,8 @@ unattended on a home NAS via Docker.
 
 - [What's new in v2](#whats-new-in-v2)
 - [Quick start](#quick-start)
-- [Deploy on a NAS (Docker)](#deploy-on-a-nas-docker)
+- [Run the prebuilt image (easiest)](#run-the-prebuilt-image-easiest)
+- [Deploy on a NAS (build from source)](#deploy-on-a-nas-build-from-source)
 - [Run locally (dev)](#run-locally-dev)
 - [Workflow](#workflow)
 - [Configuration](#configuration)
@@ -64,7 +65,29 @@ Open `http://NAS-IP:8720`. (Plain `docker-compose.yml` also works as-is if
 you'd rather edit the paths in place — see `.gitignore` for why the override
 file is the cleaner option if you plan to `git pull` updates later.)
 
-## Deploy on a NAS (Docker)
+## Run the prebuilt image (easiest)
+
+Every push to `main` publishes a ready-made image to GitHub Container
+Registry, and every release tag publishes a versioned one (x86 and ARM):
+
+```
+ghcr.io/gmwestrup/calibre-library-cleaner:latest
+```
+
+Download [`docker-compose.nas.yml`](docker-compose.nas.yml), edit the two
+book paths in it, and run:
+
+```bash
+sudo docker-compose -f docker-compose.nas.yml pull
+sudo docker-compose -f docker-compose.nas.yml up -d
+```
+
+Update later by running the same two commands. No source files and no
+building on the NAS. (If the pull is denied, the package is still
+private: on GitHub open the package's settings and set its visibility to
+Public.)
+
+## Deploy on a NAS (build from source)
 
 ```bash
 cd /path/to/calibre-library-cleaner   # or wherever you put this folder

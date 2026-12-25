@@ -7,6 +7,16 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.1] — 2026-12-24
+
+### Added
+- GitHub Actions workflow (`docker-publish.yml`) that publishes the
+  image to `ghcr.io/gmwestrup/calibre-library-cleaner` for x86 and ARM:
+  `:latest` from `main`, and `:X.Y.Z`, `:X.Y`, `:X` from release tags.
+- `docker-compose.nas.yml`: NAS compose file that pulls the published
+  image (no source files or local build needed), using host networking
+  and port 8721.
+
 ## [1.1.0] — 2026-12-24
 
 ### Added
