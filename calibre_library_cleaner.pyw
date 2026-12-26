@@ -112,6 +112,7 @@ class ServerController:
             try:
                 import app as webapp
                 webapp.engine.request_stop()
+                webapp.engine.db.conn.close()      # release organizer.db
             except Exception:
                 pass
             self._server.close()

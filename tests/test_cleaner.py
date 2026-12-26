@@ -59,6 +59,7 @@ def test_engine_end_to_end(tmp):
     for p in eng.plans.values():
         p.approved = True
     eng.apply()
+    eng.db.conn.close()          # Windows cannot delete an open database
     opfs = list(dest.rglob("metadata.opf"))
     check("opf written", len(opfs) >= 2, str(opfs))
     check("source untouched", (src / "b.epub").exists() and (src / "copy.epub").exists())
@@ -117,7 +118,7 @@ def test_launcher(tmp):
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         t = Path(d)
         test_safe_component()
         test_engine_end_to_end(t)
