@@ -6,10 +6,13 @@
 </p>
 
 <p align="center">
-<img alt="version" src="https://img.shields.io/badge/version-1.1.1-2e6f6c.svg">
+<img alt="version" src="https://img.shields.io/badge/version-1.2.0-2e6f6c.svg">
 <img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg">
 <img alt="python" src="https://img.shields.io/badge/python-3.12-blue.svg">
 <img alt="docker" src="https://img.shields.io/badge/deploy-docker-2496ED.svg">
+<img alt="windows" src="https://img.shields.io/badge/windows-exe-0078D6.svg">
+<a href="https://github.com/gmwestrup/calibre-library-cleaner/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/gmwestrup/calibre-library-cleaner/actions/workflows/ci.yml/badge.svg"></a>
+<a href="https://github.com/gmwestrup/calibre-library-cleaner/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/gmwestrup/calibre-library-cleaner"></a>
 </p>
 
 Scans a messy ebook/audiobook tree, resolves metadata, dedupes by content
@@ -30,6 +33,8 @@ unattended on a home NAS via Docker.
 ## Contents
 
 - [What's new in v2](#whats-new-in-v2)
+- [Windows or Docker?](#windows-or-docker)
+- [Windows edition](#windows-edition)
 - [Quick start](#quick-start)
 - [Run the prebuilt image (easiest)](#run-the-prebuilt-image-easiest)
 - [Deploy on a NAS (build from source)](#deploy-on-a-nas-build-from-source)
@@ -37,6 +42,7 @@ unattended on a home NAS via Docker.
 - [Workflow](#workflow)
 - [Configuration](#configuration)
 - [Notes](#notes)
+- [Releases](#releases)
 - [Changelog](CHANGELOG.md)
 
 ## What's new in v2
@@ -51,6 +57,34 @@ unattended on a home NAS via Docker.
 | Author merge groups | Fuzzy-clustered variants ("S. King" / "King, Stephen") suggested for one-click merge. Approved merges are permanent aliases. |
 | Quarantine | Zero-byte and corrupt files are copied to `_quarantine/` instead of crashing the run. |
 | Journal | Every copy, skip, and quarantine is logged src → dest. Your undo map. |
+
+## Windows or Docker?
+
+Same engine, same web interface, two ways to run it. Pick one (or both).
+
+| | **Windows edition** | **Docker (NAS / server)** |
+|---|---|---|
+| Best for | A PC, or a NAS share you can open as a drive/UNC path | Always-on NAS or server, headless |
+| Install | Download `CalibreLibraryCleaner-vX.Y.Z.exe` from [Releases](https://github.com/gmwestrup/calibre-library-cleaner/releases/latest) | `docker-compose.nas.yml` pulls the image |
+| Where you use it | A small window, then your browser at `127.0.0.1` | Your browser at `http://<nas-ip>:8721` |
+| Network exposure | Local PC only | Your LAN |
+
+## Windows edition
+
+1. Download **CalibreLibraryCleaner-vX.Y.Z.exe** from the
+   [latest release](https://github.com/gmwestrup/calibre-library-cleaner/releases/latest)
+   and double-click it. (Windows SmartScreen may say "unrecognized app"
+   because the exe is not code-signed: **More info → Run anyway**.)
+2. Choose your **messy books** folder (never modified), the **clean output**
+   folder, and a folder for the decisions database. Press **Start**; your
+   browser opens the cleaner.
+3. Settings are remembered in `%APPDATA%\CalibreLibraryCleaner`.
+
+Prefer to run from source? Install Python 3.12, then double-click
+`run_windows.bat` (or `py -m pip install -r requirements.txt` and open
+`calibre_library_cleaner.pyw`). To build the exe yourself, run
+`build_exe.bat`. Command line, no window:
+`CalibreLibraryCleaner.exe --headless --source D:\Books\messy --dest D:\Books\staged`.
 
 ## Quick start
 
@@ -148,6 +182,14 @@ Set via environment variables (see `docker-compose.yml`):
   once). Subsequent scans only hash new/changed files.
 - Originals are never modified or moved — mount `SOURCE_DIR` read-only
   (`:ro` in the compose file) so the OS itself guarantees this.
+
+## Releases
+
+Each release on the [Releases page](https://github.com/gmwestrup/calibre-library-cleaner/releases)
+carries the Windows exe and `docker-compose.nas.yml`; the matching Docker
+image is `ghcr.io/gmwestrup/calibre-library-cleaner:<version>` (and
+`:latest`). Both are built automatically when a `vX.Y.Z` tag is pushed.
+Maintainers: see [RELEASING.md](RELEASING.md).
 
 ## Branding assets
 

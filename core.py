@@ -27,7 +27,7 @@ Originals are ALWAYS read-only: this engine only ever copies.
 
 from __future__ import annotations
 
-__version__ = "1.1.1"
+__version__ = "1.2.0"
 
 import hashlib
 import json
@@ -175,12 +175,47 @@ def clean_title(title: str) -> str:
     return t
 
 
+_WIN_RESERVED = {"CON", "PRN", "AUX", "NUL",
+                 *(f"COM{i}" for i in range(1, 10)),
+                 *(f"LPT{i}" for i in range(1, 10))}
+
+
 def safe_component(s: str, maxlen: int = 120) -> str:
-    """Make a string safe as a single path component (SMB/ext4 friendly)."""
+    """Make a string safe as a single path component.
+
+    Safe on SMB/ext4 *and* Windows: strips illegal characters, trailing
+    dots/spaces, and avoids reserved device names (CON, NUL, COM1...).
+    """
     s = norm_ws(s).replace("/", "-").replace("\\", "-")
     s = re.sub(r'[<>:"|?*\x00-\x1f]', "", s)
     s = s.rstrip(". ")
-    return (s or "Unknown")[:maxlen].rstrip(". ")
+    s = (s or "Unknown")[:maxlen].rstrip(". ")
+    if s.split(".")[0].strip().upper() in _WIN_RESERVED:
+        s = f"_{s}"
+    return s or "Unknown"
+
+
+def long_path(p) -> Path:
+    """On Windows, prefix absolute paths with \\\\?\\ so paths over 260
+    characters work. A no-op everywhere else."""
+    p = Path(p)
+    if os.name != "nt":
+        return p
+    sp = str(p.resolve() if not p.is_absolute() else p)
+    if sp.startswith("\\\\?\\"):
+        return Path(sp)
+    if sp.startswith("\\\\"):                      # UNC share
+        return Path("\\\\?\\UNC\\" + sp[2:])
+    return Path("\\\\?\\" + sp)
+
+
+def _plain(p) -> str:
+    """Path as text with any Windows long-path prefix removed (for the DB
+    and the journal)."""
+    t = str(p)
+    if t.startswith("\\\\?\\UNC\\"):
+        return "\\\\" + t[8:]
+    return t[4:] if t.startswith("\\\\?\\") else t
 
 
 def title_key(title: str) -> str:
@@ -1092,7 +1127,7 @@ class Engine:
             done += 1
             self._set(progress=done, message=f"Staging {plan.title[:60]}")
             try:
-                folder = self.dest / plan.dest
+                folder = long_path(self.dest / plan.dest)
                 folder.mkdir(parents=True, exist_ok=True)
                 base = safe_component(
                     f"{plan.title} - {plan.authors[0]}"
@@ -1102,9 +1137,10 @@ class Engine:
                     target = folder / f"{base}{f['ext']}"
                     if not target.exists():
                         shutil.copy2(src, target)
+                    shown = _plain(target)
                     self.db.upsert_file(f["hash"], f["size"], f["src"],
-                                        BAND_DONE, str(target))
-                    self.db.log(run_id, "copy", f["src"], str(target))
+                                        BAND_DONE, shown)
+                    self.db.log(run_id, "copy", f["src"], shown)
                     stats["staged"] += 1
                 for f in plan.dupes:
                     dupdest = self.dup_dir / Path(f["src"]).name
@@ -1132,14 +1168,14 @@ class Engine:
             done += 1
             self._set(progress=done, message="Quarantining…")
             try:
-                self.quarantine.mkdir(parents=True, exist_ok=True)
+                long_path(self.quarantine).mkdir(parents=True, exist_ok=True)
                 for f in plan.files:
                     src = Path(f["src"])
-                    target = self.quarantine / src.name
+                    target = long_path(self.quarantine) / src.name
                     if not target.exists():
                         shutil.copy2(src, target)
                     self.db.log(run_id, "quarantine", f["src"],
-                                str(target), plan.note)
+                                _plain(target), plan.note)
                     stats["quarantined"] += 1
                 plan.band = BAND_DONE
             except Exception as exc:

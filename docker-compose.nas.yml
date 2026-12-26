@@ -1,4 +1,4 @@
-# Calibre Library Cleaner — NAS compose (Asustor, <your-nas-ip>)
+# Calibre Library Cleaner — NAS compose (Asustor / Synology / any Docker host)
 # Pulls the ready-made image from GitHub Container Registry. No source files,
 # no building on the NAS: this file is all you need.
 #
@@ -12,7 +12,7 @@
 #
 # Update later: run the same two commands again.
 #
-# EDIT THE TWO BOOK PATHS under "volumes" for your real folders.
+# EDIT THE THREE PATHS under "volumes" (and TZ) for your real folders.
 
 version: "3.8"
 
@@ -33,7 +33,7 @@ services:
       - DATA_DIR=/data
       - PORT=8721              # 8720 is left free for Library Organizer
       - ONLINE_LOOKUP=0        # set to 1 to let low-confidence books query Google Books
-      - TZ=America/New_York
+      - TZ=UTC                  # e.g. America/Chicago
 
     volumes:
       # Your messy books. Mounted READ-ONLY: the container cannot change them.

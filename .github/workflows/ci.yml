@@ -7,21 +7,25 @@ on:
     branches: [main]
 
 jobs:
-  compile-check:
-    runs-on: ubuntu-latest
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Byte-compile (catches syntax errors)
-        run: python -m py_compile core.py app.py
+      - name: Tests
+        run: python tests/test_cleaner.py
 
   docker-build:
     runs-on: ubuntu-latest
-    needs: compile-check
+    needs: test
     steps:
-      - uses: actions/checkout@v4
-      - name: Build image
+      - uses: actions/checkout@v7
+      - name: Build image (not pushed)
         run: docker build -t calibre-library-cleaner:ci .

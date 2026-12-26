@@ -10,7 +10,7 @@ services:
       # organizer can never touch your originals.
       - /path/to/messy-books:/source:ro
       - /path/to/staged-books:/staged
-      - /path/to/calibre-library-cleaner:/data
+      - /path/to/calibre-library-cleaner-data:/data
     environment:
       - ONLINE_LOOKUP=0   # set to 1 to enable Google Books lookups
     restart: unless-stopped

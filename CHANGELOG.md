@@ -7,6 +7,36 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-25
+
+### Added
+- **Windows edition.** `calibre_library_cleaner.pyw` is a small desktop
+  launcher (folder pickers, port, start/stop, opens your browser) around
+  the same engine and web UI. Runs locally on `127.0.0.1` only. Also has
+  a `--headless` command-line mode.
+- `build_exe.bat` and `run_windows.bat`; a PyInstaller build produces
+  `CalibreLibraryCleaner.exe`.
+- `release-exe.yml`: pushing a `vX.Y.Z` tag builds the exe on a Windows
+  runner, smoke-tests it, and attaches it (plus `docker-compose.nas.yml`)
+  to the GitHub Release with notes taken from this changelog.
+- `tests/test_cleaner.py` (engine, Windows file-name safety, launcher
+  server start/stop) run in CI on Linux and Windows.
+- `RELEASING.md`: step-by-step release guide for Windows + Docker.
+- Production web server (waitress) used by the Docker image and the exe;
+  Docker image gains OCI labels and a HEALTHCHECK.
+- `.gitattributes` (line endings) and Windows build output in `.gitignore`.
+
+### Changed
+- `docker-publish.yml` tags the image `:latest` and `:<version>` read
+  from `core.py`, and refuses a tag that does not match it.
+- Example compose files, README and LICENSE now use generic placeholder
+  paths and the `gmwestrup` handle; no personal network details.
+
+### Fixed
+- Windows-reserved names (`CON`, `NUL`, `COM1`, …) can no longer become
+  folder names, and paths over 260 characters are written correctly on
+  Windows.
+
 ## [1.1.1] — 2026-12-24
 
 ### Added

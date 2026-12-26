@@ -1,0 +1,89 @@
+name: Release Windows exe
+
+# Push a tag like v1.2.0 and this builds CalibreLibraryCleaner.exe on a
+# Windows runner and attaches it to the GitHub Release for that tag
+# (creating the Release if needed). Can also be run by hand.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Tag must match the version in core.py
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          code=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' core.py)
+          tag="${GITHUB_REF_NAME#v}"
+          echo "core.py=$code  tag=$tag"
+          [ "$code" = "$tag" ] || { echo "::error::Tag v$tag does not match __version__ $code in core.py"; exit 1; }
+
+      - name: Run tests
+        run: python tests/test_cleaner.py
+
+      - name: Build exe
+        run: >
+          pyinstaller --noconfirm --clean --onefile --windowed
+          --name CalibreLibraryCleaner
+          --icon assets/icon.ico
+          --add-data "assets;assets"
+          calibre_library_cleaner.pyw
+
+      - name: Smoke-test the exe (starts, serves the UI, stops)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src, out | Out-Null
+          $p = Start-Process -FilePath dist\CalibreLibraryCleaner.exe `
+               -ArgumentList "--headless","--source","src","--dest","out","--data","data","--port","18721" `
+               -PassThru
+          $ok = $false
+          foreach ($i in 1..30) {
+            Start-Sleep -Seconds 1
+            try { $r = Invoke-WebRequest http://127.0.0.1:18721/ -UseBasicParsing; if ($r.StatusCode -eq 200) { $ok = $true; break } } catch {}
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { throw "exe did not serve the UI" }
+
+      - name: Name the file with its version
+        id: name
+        shell: bash
+        run: |
+          code=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' core.py)
+          cp dist/CalibreLibraryCleaner.exe "dist/CalibreLibraryCleaner-v${code}.exe"
+          echo "file=dist/CalibreLibraryCleaner-v${code}.exe" >> "$GITHUB_OUTPUT"
+          echo "ver=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Release notes from CHANGELOG
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: python scripts/release_notes.py "${GITHUB_REF_NAME}" > release-notes.md
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: CalibreLibraryCleaner-exe
+          path: ${{ steps.name.outputs.file }}
+
+      - name: Attach to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          body_path: release-notes.md
+          files: |
+            ${{ steps.name.outputs.file }}
+            docker-compose.nas.yml

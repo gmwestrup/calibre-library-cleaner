@@ -11,6 +11,7 @@ Environment:
 """
 
 import os
+import sys
 import threading
 from pathlib import Path
 
@@ -29,11 +30,27 @@ engine = Engine(SOURCE, DEST, DATA, online=ONLINE)
 _worker: threading.Thread | None = None
 
 
+def configure(source, dest, data, online: bool = False) -> None:
+    """Point the running app at different folders (used by the Windows
+    launcher). Refuses while a scan/apply is running."""
+    global SOURCE, DEST, DATA, ONLINE, engine
+    if _busy():
+        raise RuntimeError("A run is in progress; stop it first.")
+    try:
+        engine.db.conn.close()
+    except Exception:
+        pass
+    SOURCE, DEST, DATA = Path(source), Path(dest), Path(data)
+    ONLINE = bool(online)
+    engine = Engine(SOURCE, DEST, DATA, online=ONLINE)
+
+
 def _busy() -> bool:
     return _worker is not None and _worker.is_alive()
 
 
-ASSETS = Path(__file__).resolve().parent / "assets"
+# Frozen (PyInstaller) builds unpack bundled files under sys._MEIPASS.
+ASSETS = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "assets"
 
 
 @app.get("/favicon.ico")
@@ -410,4 +427,9 @@ if __name__ == "__main__":
     print(f"Calibre Library Cleaner v{__version__} starting...  (data folder: {DATA})")
     print(f"Source mount {SOURCE}: {'OK' if SOURCE.exists() else 'MISSING'}")
     print(f"Destination mount {DEST}: {'OK' if DEST.exists() else 'MISSING'}")
-    app.run(host=os.environ.get("HOST", "0.0.0.0"), port=PORT)
+    HOST = os.environ.get("HOST", "0.0.0.0")
+    try:                                   # production server if installed
+        from waitress import serve
+        serve(app, host=HOST, port=PORT, threads=8)
+    except ImportError:
+        app.run(host=HOST, port=PORT)

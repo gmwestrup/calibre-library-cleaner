@@ -1,12 +1,9 @@
 name: Publish Docker image
 
-# Builds the image and publishes it to GitHub Container Registry:
-#   ghcr.io/gmwestrup/calibre-library-cleaner
-#
-#   push to main      -> :latest
-#   push a tag v1.2.3 -> :1.2.3, :1.2 and :1
-#
-# The NAS then just does "docker-compose pull && docker-compose up -d".
+# Publishes ghcr.io/<owner>/calibre-library-cleaner for x86 and ARM NAS models.
+#   push to main   -> :latest
+#   push tag v*    -> :latest and :<version from core.py>
+# After the FIRST publish, set the package to Public (see RELEASING.md).
 
 on:
   push:
@@ -15,7 +12,7 @@ on:
   workflow_dispatch:
 
 env:
-  IMAGE: ghcr.io/gmwestrup/calibre-library-cleaner
+  IMAGE: ghcr.io/${{ github.repository_owner }}/calibre-library-cleaner
 
 jobs:
   publish:
@@ -24,44 +21,42 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Byte-compile before publishing
+      - name: Tests before publishing
         run: |
           pip install -r requirements.txt
-          python -m py_compile core.py app.py
+          python tests/test_cleaner.py
 
-      # QEMU + Buildx so one tag works on both x86 and ARM NAS models
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - name: Read version from core.py
+        id: ver
+        run: |
+          echo "version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' core.py)" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/login-action@v3
+      - name: Tag must match the version in core.py
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          [ "${GITHUB_REF_NAME#v}" = "${{ steps.ver.outputs.version }}" ] || { echo "::error::tag ${GITHUB_REF_NAME} != core.py ${{ steps.ver.outputs.version }}"; exit 1; }
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Work out tags and labels
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.IMAGE }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-
-      - name: Build and push
-        uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ steps.ver.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

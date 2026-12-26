@@ -20,3 +20,9 @@ docker-compose.override.yml
 Thumbs.db
 .vscode/
 .idea/
+
+# Windows build output
+build/
+dist/
+*.spec
+*.exe
