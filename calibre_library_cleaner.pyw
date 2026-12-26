@@ -95,6 +95,9 @@ class ServerController:
         if not 1024 <= port <= 65535:
             raise ValueError("Port must be between 1024 and 65535.")
 
+        os.environ.update(SOURCE_DIR=str(source), DEST_DIR=str(dest),
+                          DATA_DIR=str(data),
+                          ONLINE_LOOKUP="1" if online else "0")
         import app as webapp                      # imported lazily
         from waitress import create_server
         webapp.configure(source, dest, data, online)

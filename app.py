@@ -26,7 +26,12 @@ ONLINE = os.environ.get("ONLINE_LOOKUP", "0") == "1"
 PORT = int(os.environ.get("PORT", "8720"))
 
 app = Flask(__name__)
-engine = Engine(SOURCE, DEST, DATA, online=ONLINE)
+try:
+    engine = Engine(SOURCE, DEST, DATA, online=ONLINE)
+except OSError:
+    # Defaults like /data do not exist off-Docker (e.g. the Windows
+    # launcher or CI). configure() builds the real engine before serving.
+    engine = None
 _worker: threading.Thread | None = None
 
 
@@ -37,7 +42,7 @@ def configure(source, dest, data, online: bool = False) -> None:
     if _busy():
         raise RuntimeError("A run is in progress; stop it first.")
     try:
-        engine.db.conn.close()
+        engine.db.conn.close()  # engine may be None
     except Exception:
         pass
     SOURCE, DEST, DATA = Path(source), Path(dest), Path(data)
