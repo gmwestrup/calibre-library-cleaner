@@ -1,0 +1,118 @@
+name: Release
+
+# Automatic releases - no manual tagging.
+#   Bump the version (python tools/bump_version.py X.Y.Z), push to main  ->  this workflow:
+#     1. checks both editions and the README badge agree on the version,
+#     2. runs the smoke test and builds the release notes from CHANGELOG.md,
+#     3. builds calibre-library-cleaner[-docker|-windows]-vX.Y.Z.zip,
+#     4. creates the GitHub Release + tag vX.Y.Z with the zips attached,
+#     5. starts the Docker image publish and the Windows exe build for that tag.
+#   If release or tag vX.Y.Z already exists, nothing happens - ordinary pushes are safe.
+#   Run it by hand any time from the Actions tab (Release -> Run workflow).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docker/core.py"
+      - "windows/core.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write     # create the tag + release
+  actions: write      # start the image and exe workflows for the new tag
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: calibre-library-cleaner
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Read and check the version
+        id: v
+        run: |
+          read_ver() { grep -m1 -E '^__version__ *= *"' "$1" | sed -E 's/.*"([^"]+)".*/\1/'; }
+          D=$(read_ver docker/core.py); W=$(read_ver windows/core.py)
+          B=$(grep -o -m1 -E 'badge/version-[0-9]+\.[0-9]+\.[0-9]+' README.md | sed 's/badge\/version-//')
+          if [ "$D" != "$W" ] || [ "$D" != "$B" ]; then
+            echo "::error::Version mismatch: docker=$D windows=$W README badge=$B - run: python tools/bump_version.py X.Y.Z"; exit 1
+          fi
+          if ! [[ "$D" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version '$D' is not X.Y.Z"; exit 1
+          fi
+          echo "version=$D" >> "$GITHUB_OUTPUT"
+          if gh release view "v$D" >/dev/null 2>&1 || git rev-parse -q --verify "refs/tags/v$D" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release or tag v$D already exists - nothing to do."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Will create release v$D"
+          fi
+
+      - uses: actions/setup-python@v6
+        if: steps.v.outputs.exists == 'false'
+        with:
+          python-version: "3.12"
+
+      - name: Smoke test before releasing
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          pip install -r docker/requirements.txt
+          python tests/test_smoke.py
+
+      - name: Release notes from the changelog
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          python tools/changelog_section.py "$V" > body.md      # fails if the section is missing
+          {
+            echo "## Calibre Library Cleaner v$V"
+            echo ""
+            cat body.md
+            echo ""
+            echo "---"
+            echo "**Downloads:** \`$REPO-docker-v$V.zip\` (Docker / NAS), \`$REPO-windows-v$V.zip\` (Windows from source), \`CalibreLibraryCleaner-v$V.exe\` (Windows app, added a few minutes after this release), \`$REPO-v$V.zip\` (the whole repository)."
+            echo "**Docker image:** \`ghcr.io/${{ github.repository_owner }}/$REPO:$V\`"
+          } > notes.md
+
+      - name: Build the download zips
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          mkdir -p dist work/docker work/windows
+          # every zip opens into a plain "calibre-library-cleaner" folder (version only in the file name)
+          git archive --format=zip --prefix="$REPO/" -o "dist/$REPO-v$V.zip" HEAD
+          for ed in docker windows; do
+            git archive --format=tar --prefix="$REPO/" "HEAD:$ed" | tar -x -C "work/$ed"
+            cp README.md LICENSE CHANGELOG.md "work/$ed/$REPO/"
+            (cd "work/$ed" && zip -qr "../../dist/$REPO-$ed-v$V.zip" "$REPO")
+          done
+          ls -l dist
+
+      - name: Create the release
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          gh release create "v$V" dist/*.zip \
+            --title "Calibre Library Cleaner v$V" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA"
+
+      - name: Start the Docker image and Windows exe builds
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          # Tags created with the built-in token do not trigger other workflows,
+          # so start them explicitly for the new tag.
+          V="${{ steps.v.outputs.version }}"
+          gh workflow run docker-publish.yml --ref "v$V"
+          gh workflow run release-exe.yml --ref "v$V"

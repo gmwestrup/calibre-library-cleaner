@@ -1070,6 +1070,21 @@ class Engine:
         return groups
 
     @staticmethod
+    def _first_names_compatible(t1: list, t2: list) -> bool:
+        """Two author keys that share a last name: could the first names be
+        the same person? Initials, prefixes and small typos pass; two
+        different full first names (john / jane) do not."""
+        f1, f2 = t1[0], t2[0]
+        if len(f1) == 1 or len(f2) == 1:               # "s king" ~ "stephen king"
+            return True
+        if f1.startswith(f2) or f2.startswith(f1):     # "jon" ~ "jonathan"
+            return True
+        for a, rest in ((f1, t2), (f2, t1)):           # "jrr" ~ "john r r"
+            if len(a) >= 2 and a == "".join(t[0] for t in rest[:len(a)]):
+                return True
+        return SequenceMatcher(None, f1, f2).ratio() >= 0.8   # "stephan" ~ "stephen"
+
+    @staticmethod
     def _authors_similar(k1: str, k2: str) -> bool:
         if k1 == k2:
             return True
@@ -1083,6 +1098,8 @@ class Engine:
         f1, f2 = t1[0], t2[0]
         if f1 and f2 and (f1[0] != f2[0]):
             return False
+        if not Engine._first_names_compatible(t1, t2):
+            return False                  # "John Smith" is not "Jane Smith"
         return SequenceMatcher(None, k1, k2).ratio() >= 0.72 or \
             f1.startswith(f2) or f2.startswith(f1)
 

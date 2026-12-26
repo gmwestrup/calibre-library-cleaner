@@ -1,81 +1,69 @@
 # Releasing
 
-One tag publishes **both** editions:
+Releases are automatic. You only change the version and push.
 
-| Pushing tag `vX.Y.Z` runs | And produces |
-|---|---|
-| `release-exe.yml` (Windows runner) | `CalibreLibraryCleaner-vX.Y.Z.exe` attached to the GitHub Release, with notes from `CHANGELOG.md`, plus `docker-compose.nas.yml` |
-| `docker-publish.yml` (Linux runner) | `ghcr.io/gmwestrup/calibre-library-cleaner:X.Y.Z` and `:latest` (amd64 + arm64) |
+## One-time setup (before the first push)
 
-Both refuse to run if the tag does not match `__version__` in `core.py`,
-and both run `tests/test_cleaner.py` first.
-
-## One-time setup (first release only)
-
-1. **Allow the workflows to write.** GitHub repo → **Settings → Actions →
-   General → Workflow permissions → Read and write permissions → Save**.
-   (The workflows also declare their own permissions, but a repo set to
-   read-only can override them.)
-2. **After the first image is published, make the package public** so the
-   NAS can pull without logging in: GitHub profile → **Packages →
-   calibre-library-cleaner → Package settings → Change visibility →
-   Public**. Also check **Manage Actions access** lists this repository
-   with *Write* access.
-3. Optional: **Settings → General → Social preview** → upload
-   `assets/social-preview.png`.
+1. On github.com open the repo → **Settings → Actions → General → Workflow permissions** →
+   choose **Read and write permissions** → **Save**. Without this the release job cannot
+   create the release.
+2. After the first Docker image is published, open your GitHub profile → **Packages →
+   calibre-library-cleaner → Package settings → Change visibility → Public**, so a NAS can
+   pull it without logging in.
 
 ## Every release
 
-1. Edit `core.py`: set `__version__ = "X.Y.Z"`.
-2. Edit `CHANGELOG.md`: move items from *Unreleased* into a new
-   `## [X.Y.Z] — YYYY-MM-DD` section. The Release text is taken from this
-   section, so write it for users.
-3. Update the version badge in `README.md`.
-4. Privacy check (see below), then run the tests: `python tests/test_cleaner.py`.
-5. **GitHub Desktop → commit → Push origin.** (Pushing `main` already
-   publishes `:latest`.)
-6. **Create the tag in GitHub Desktop** — this matters. Open the
-   **History** tab, right-click the release commit → **Create Tag…** →
-   `vX.Y.Z` → **Create Tag**, then **Push origin** (the button now shows
-   the tag count). GitHub Desktop only pushes tags it created itself; a tag made
-   with the command line or unpacked from a zip is ignored by it. Command-line
-   alternative: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-7. Watch **Actions**. Two runs start. In a few minutes **Releases** shows
-   `vX.Y.Z` with the exe attached, and **Packages** shows the new image.
-8. On the NAS: `sudo docker-compose -f docker-compose.nas.yml pull && sudo docker-compose -f docker-compose.nas.yml up -d`.
+1. Add your notes under `## [Unreleased]` in `CHANGELOG.md` (Added / Changed / Fixed).
+2. Bump the version:
+   ```
+   python tools/bump_version.py 1.3.0
+   ```
+   It updates `docker/core.py`, `windows/core.py` and the README badge, moves your
+   Unreleased notes into a dated `## [1.3.0]` section and fixes the links at the bottom.
+   No Python on the command line? Edit `__version__ = "..."` in **both** `docker/core.py` and
+   `windows/core.py`, the badge number in `README.md`, and the changelog by hand. They must all
+   match.
+3. **GitHub Desktop:** review the changes, **Commit to main**, then **Push origin**.
+4. Open the **Actions** tab on github.com. **Release** goes green first, then **Publish Docker
+   image** and **Release Windows exe**. Then look at **Releases** on the repo's front page.
+   Do not create tags by hand.
 
-## If something fails
+## What happens automatically
 
-| Symptom | Fix |
+| When | Workflow | Result |
+|---|---|---|
+| Every push to `main`, and pull requests | **CI** | Compiles and runs `tests/test_smoke.py` on Python 3.9, 3.12 and Windows; validates workflow files; checks every version location agrees; checks the changelog has this version |
+| Version changed in `core.py` | **Release** | Re-checks versions, runs the smoke test, takes the release notes from the changelog, builds `calibre-library-cleaner-vX.Y.Z.zip`, `-docker-` and `-windows-` zips, creates release and tag `vX.Y.Z`, then starts the next two workflows |
+| Started by Release | **Publish Docker image** | Pushes `ghcr.io/gmwestrup/calibre-library-cleaner:X.Y.Z` and `:X.Y` (amd64 + arm64); `latest` is updated by pushes to `main` that change `docker/` |
+| Started by Release | **Release Windows exe** | Builds and smoke-tests `CalibreLibraryCleaner-vX.Y.Z.exe` on Windows and attaches it to the release |
+
+If release or tag `vX.Y.Z` already exists, the Release workflow does nothing, so ordinary
+pushes never create duplicates.
+
+## What the Release workflow checks (and stops on)
+
+- `docker/core.py`, `windows/core.py` and the README badge all show the same `X.Y.Z`.
+- The smoke test passes.
+- `CHANGELOG.md` has a `## [X.Y.Z]` section with notes in it.
+
+## If a run fails
+
+A failed run publishes nothing, so re-running is safe. Read the red step in the **Actions** tab,
+fix the cause, commit and push, or on the failed run click **Re-run all jobs**. You can also
+start **Actions → Release → Run workflow** by hand.
+
+| Message | Fix |
 |---|---|
-| Actions run never started | The tag was not pushed. In Desktop, confirm the tag shows in History, then Push origin again. Or `git ls-remote --tags origin`. |
-| `Resource not accessible by integration` on the release step | Step 1 of one-time setup (read **and write** permissions). |
-| `denied` / `unauthorized` pushing the image | Package settings → Manage Actions access → add this repo with Write. |
-| NAS: `pull access denied` | Package still private — set it to Public (one-time step 2). |
-| `Tag vX does not match __version__` | Edit `core.py`, commit, then delete and re-create the tag on the new commit (Desktop: History → right-click tag → Delete tag; and `git push origin :refs/tags/vX.Y.Z` to remove it from GitHub). |
-| Exe build fails | Re-run from **Actions → Release Windows exe → Run workflow**; or build locally with `build_exe.bat`. |
+| `Version mismatch` | Run `python tools/bump_version.py X.Y.Z` (or make the three places match). |
+| `CHANGELOG.md has no section for [X.Y.Z]` | Add the notes under `## [Unreleased]` and bump with the tool. |
+| `Resource not accessible by integration` | One-time setup step 1 (read **and write** permissions). |
+| Docker `denied` or `unauthorized` | Package settings → **Manage Actions access** → add this repository with **Write**. |
+| NAS: `pull access denied` | The package is still private: one-time setup step 2. |
+| Exe job failed but the release exists | **Actions → Release Windows exe → Run workflow**, pick the tag `vX.Y.Z`. |
+| Docker job failed but the release exists | **Actions → Publish Docker image → Run workflow**, pick the tag `vX.Y.Z`. |
 
-## Manual fallback (no Actions)
+## Privacy check before pushing
 
-Run `build_exe.bat` on a Windows PC, then on GitHub: **Releases → Draft a
-new release** → choose the tag → drag in `dist\CalibreLibraryCleaner.exe`
-(rename it to include the version) and `docker-compose.nas.yml` → paste the
-CHANGELOG section → **Publish release**. For the image, build and push from
-any machine with Docker and a token that has `write:packages`.
-
-## Privacy checklist (before every release)
-
-Nothing personal should be committed — the repo and its history are public.
-
-- [ ] No home IPs, NAS hostnames or real folder paths: use placeholders
-      such as `/path/to/messy-books` and `<your-nas-ip>`.
-- [ ] No tokens, passwords, API keys, `.env` files, or `organizer.db`.
-- [ ] Git author is your GitHub **no-reply** address, not a real email
-      (GitHub Desktop → **Settings → Git**, and tick *Keep my email address
-      private* on GitHub → Settings → Emails).
-- [ ] License and README name `gmwestrup`, not a legal name, unless you want it.
-- [ ] Quick scan from the repo folder:
-      `git grep -nE "192\.168\.|10\.[0-9]+\.[0-9]+\.[0-9]+|/share/|/volume[0-9]|@[a-z0-9-]+\.(com|net|org)" -- . ":!CHANGELOG.md" ":!RELEASING.md"`
-      (should print nothing, except the no-reply address).
-- [ ] Never put real library contents (file names, screenshots of your
-      books) in issues or the README.
+The repository and its history are public. Do not commit home IPs, NAS hostnames or paths, keys,
+real library listings or `organizer.db`. Use placeholders such as `/path/to/messy-books` and
+`<your-nas-ip>`. Commit with your GitHub no-reply address (GitHub Desktop → Settings → Git).

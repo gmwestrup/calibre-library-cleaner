@@ -10,8 +10,8 @@ browser at http://127.0.0.1:<port>. Everything stays on this PC.
     from the GitHub Releases page.
 
 Command line (no window):
-    CalibreLibraryCleaner.exe --headless --source D:\\Books\\messy ^
-        --dest D:\\Books\\staged [--data DIR] [--port 8720] [--online]
+    CalibreLibraryCleaner.exe --headless --source C:\\path\\to\\messy-books ^
+        --dest C:\\path\\to\\staged-books [--data DIR] [--port 8720] [--online]
 """
 
 from __future__ import annotations

@@ -1,12 +1,11 @@
 name: Release Windows exe
 
-# Push a tag like v1.2.0 and this builds CalibreLibraryCleaner.exe on a
-# Windows runner and attaches it to the GitHub Release for that tag
-# (creating the Release if needed). Can also be run by hand.
+# Builds CalibreLibraryCleaner-vX.Y.Z.exe on a Windows runner and attaches it to
+# the GitHub Release for that tag. The Release workflow starts this automatically
+# (gh workflow run release-exe.yml --ref vX.Y.Z). To rebuild by hand:
+# Actions > Release Windows exe > Run workflow > pick the tag (e.g. v1.2.0).
 
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -15,29 +14,24 @@ permissions:
 jobs:
   exe:
     runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
       - name: Install
-        run: pip install -r requirements.txt pyinstaller
+        run: pip install -r windows/requirements.txt pyinstaller
 
-      - name: Tag must match the version in core.py
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        run: |
-          code=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' core.py)
-          tag="${GITHUB_REF_NAME#v}"
-          echo "core.py=$code  tag=$tag"
-          [ "$code" = "$tag" ] || { echo "::error::Tag v$tag does not match __version__ $code in core.py"; exit 1; }
+      - name: Run the smoke test
+        run: python tests/test_smoke.py
 
-      - name: Run tests
-        run: python tests/test_cleaner.py
-
-      - name: Build exe
+      - name: Build the exe
+        working-directory: windows
         run: >
           pyinstaller --noconfirm --clean --onefile --windowed
           --name CalibreLibraryCleaner
@@ -45,8 +39,9 @@ jobs:
           --add-data "assets;assets"
           calibre_library_cleaner.pyw
 
-      - name: Smoke-test the exe (starts, serves the UI, stops)
+      - name: Smoke-test the exe (starts, serves the page, stops)
         shell: pwsh
+        working-directory: windows
         run: |
           New-Item -ItemType Directory -Force src, out | Out-Null
           $p = Start-Process -FilePath dist\CalibreLibraryCleaner.exe `
@@ -58,32 +53,22 @@ jobs:
             try { $r = Invoke-WebRequest http://127.0.0.1:18721/ -UseBasicParsing; if ($r.StatusCode -eq 200) { $ok = $true; break } } catch {}
           }
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-          if (-not $ok) { throw "exe did not serve the UI" }
+          if (-not $ok) { throw "the exe did not serve the page" }
 
       - name: Name the file with its version
         id: name
         shell: bash
         run: |
-          code=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' core.py)
-          cp dist/CalibreLibraryCleaner.exe "dist/CalibreLibraryCleaner-v${code}.exe"
-          echo "file=dist/CalibreLibraryCleaner-v${code}.exe" >> "$GITHUB_OUTPUT"
-          echo "ver=$code" >> "$GITHUB_OUTPUT"
+          V=$(grep -m1 -E '^__version__' windows/core.py | sed -E 's/.*"([^"]+)".*/\1/')
+          cp windows/dist/CalibreLibraryCleaner.exe "CalibreLibraryCleaner-v$V.exe"
+          echo "file=CalibreLibraryCleaner-v$V.exe" >> "$GITHUB_OUTPUT"
 
-      - name: Release notes from CHANGELOG
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        run: python scripts/release_notes.py "${GITHUB_REF_NAME}" > release-notes.md
-
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v5
         with:
           name: CalibreLibraryCleaner-exe
           path: ${{ steps.name.outputs.file }}
 
       - name: Attach to the GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v3
-        with:
-          body_path: release-notes.md
-          files: |
-            ${{ steps.name.outputs.file }}
-            docker-compose.nas.yml
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: gh release upload "$GITHUB_REF_NAME" "${{ steps.name.outputs.file }}" --clobber

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-labelledby="t d">
+  <title id="t">Calibre Library Cleaner workflow</title>
+  <desc id="d">Messy source folder is scanned and hashed, sorted into verified, review, duplicate and quarantine groups, reviewed in the browser, then copied into a clean Author/Series/Title tree with metadata.opf files for Calibre import.</desc>
+  <style>
+    text{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;fill:#1d2b2a}
+    .h{font-weight:700;font-size:15px}
+    .s{font-size:12px;fill:#51605f}
+    .box{fill:#fff;stroke:#2e6f6c;stroke-width:1.6}
+    .src{fill:#fbf1e6;stroke:#b8794a;stroke-width:1.6}
+    .out{fill:#e6f2f0;stroke:#2e6f6c;stroke-width:2}
+    .arr{stroke:#2e6f6c;stroke-width:2;fill:none;marker-end:url(#a)}
+    .tag{font-size:11px;font-weight:700}
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2e6f6c"/></marker></defs>
+  <rect width="960" height="330" fill="#f7faf9" rx="12"/>
+
+  <rect class="src" x="24" y="96" width="150" height="120" rx="10"/>
+  <text class="h" x="99" y="124" text-anchor="middle">Messy source</text>
+  <text class="s" x="99" y="146" text-anchor="middle">read-only</text>
+  <text class="s" x="99" y="170" text-anchor="middle">Author - Title.epub</text>
+  <text class="s" x="99" y="186" text-anchor="middle">dl/new/book (2).mobi</text>
+  <text class="s" x="99" y="202" text-anchor="middle">Smith J/unknown.pdf</text>
+
+  <rect class="box" x="214" y="96" width="150" height="120" rx="10"/>
+  <text class="h" x="289" y="124" text-anchor="middle">1  Scan</text>
+  <text class="s" x="289" y="150" text-anchor="middle">SHA-256 every file</text>
+  <text class="s" x="289" y="168" text-anchor="middle">read embedded metadata</text>
+  <text class="s" x="289" y="186" text-anchor="middle">parse names, ISBNs</text>
+  <text class="s" x="289" y="204" text-anchor="middle">remember decisions</text>
+
+  <rect class="box" x="404" y="30" width="170" height="64" rx="10"/>
+  <text class="tag" x="419" y="54" style="fill:#2e6f6c">VERIFIED</text><text class="s" x="419" y="76">metadata agrees</text>
+  <rect class="box" x="404" y="104" width="170" height="64" rx="10"/>
+  <text class="tag" x="419" y="128" style="fill:#b07a1c">NEEDS REVIEW</text><text class="s" x="419" y="150">low confidence</text>
+  <rect class="box" x="404" y="178" width="170" height="64" rx="10"/>
+  <text class="tag" x="419" y="202" style="fill:#51605f">DUPLICATES</text><text class="s" x="419" y="224">same hash or same book</text>
+  <rect class="box" x="404" y="252" width="170" height="56" rx="10"/>
+  <text class="tag" x="419" y="275" style="fill:#a8412f">QUARANTINE</text><text class="s" x="419" y="294">empty or corrupt</text>
+
+  <rect class="box" x="614" y="96" width="150" height="120" rx="10"/>
+  <text class="h" x="689" y="124" text-anchor="middle">2  Review</text>
+  <text class="s" x="689" y="150" text-anchor="middle">in your browser</text>
+  <text class="s" x="689" y="168" text-anchor="middle">fix titles and series</text>
+  <text class="s" x="689" y="186" text-anchor="middle">merge author variants</text>
+  <text class="s" x="689" y="204" text-anchor="middle">approve</text>
+
+  <rect class="out" x="804" y="96" width="136" height="120" rx="10"/>
+  <text class="h" x="872" y="124" text-anchor="middle">3  Stage</text>
+  <text class="s" x="872" y="150" text-anchor="middle">copy, never move</text>
+  <text class="s" x="872" y="168" text-anchor="middle">Author/Series/Title/</text>
+  <text class="s" x="872" y="186" text-anchor="middle">+ metadata.opf</text>
+  <text class="s" x="872" y="204" text-anchor="middle">then import to Calibre</text>
+
+  <path class="arr" d="M174 156H210"/>
+  <path class="arr" d="M364 140L400 70"/>
+  <path class="arr" d="M364 148L400 136"/>
+  <path class="arr" d="M364 164L400 206"/>
+  <path class="arr" d="M364 176L400 276"/>
+  <path class="arr" d="M574 62L690 92"/>
+  <path class="arr" d="M574 136H610"/>
+  <path class="arr" d="M764 156H800"/>
+  <text class="s" x="480" y="326" text-anchor="middle" style="font-size:11px">Your originals are only ever read. Every decision is journaled.</text>
+</svg>

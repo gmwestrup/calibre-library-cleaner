@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Calibre Library Cleaner icon (small sizes)">
+  <!-- Simplified for 16-32 px: bolder shapes, no spine bands, one sparkle -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a8782"/>
+      <stop offset="1" stop-color="#1f5654"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="248" height="248" rx="56" fill="url(#bg)"/>
+  <rect x="44"  y="110" width="52" height="102" rx="8" fill="#ffffff"/>
+  <rect x="102" y="76"  width="52" height="136" rx="8" fill="#cfe6e3"/>
+  <rect x="160" y="100" width="52" height="112" rx="8" fill="#ffffff"/>
+  <rect x="30" y="206" width="196" height="16" rx="8" fill="#e9f4f2"/>
+  <path d="M196 20 Q199 52 232 58 Q199 64 196 96 Q193 64 160 58 Q193 52 196 20 Z" fill="#ffd166"/>
+</svg>

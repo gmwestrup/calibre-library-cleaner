@@ -26,3 +26,17 @@ build/
 dist/
 *.spec
 *.exe
+
+# Files the tool generates while running (never commit your library data)
+organizer.db
+*.sqlite3
+*.log
+/staged/
+/source/
+/sample-*/
+
+# Release build scratch
+dist/
+work/
+body.md
+notes.md

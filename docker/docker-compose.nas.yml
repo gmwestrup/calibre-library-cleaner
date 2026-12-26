@@ -19,7 +19,7 @@ version: "3.8"
 services:
   calibre-library-cleaner:
     image: ghcr.io/gmwestrup/calibre-library-cleaner:latest
-    # To pin a release instead of "latest", use e.g. :1.1.1
+    # To pin a release instead of "latest", use e.g. :1.2.0
     container_name: calibre-library-cleaner
 
     # Host networking: this NAS's default bridge network has no internet,

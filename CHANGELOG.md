@@ -7,6 +7,35 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Automatic releases: pushing a version change to `main` builds the
+  download zips, creates the GitHub Release and tag, and starts the
+  Docker image and Windows exe builds. No manual tagging.
+- `tools/bump_version.py` (bumps every version location and rolls the
+  changelog) and `tools/changelog_section.py` (release notes).
+- `CONTRIBUTING.md`, `SECURITY.md`, pull request template, and issue
+  templates (bug report, feature request, wrong match).
+- Two original SVG images in the README: the workflow and an example of
+  the review screen next to the tree it produces.
+
+### Changed
+- Repository layout: `docker/` and `windows/` editions, each
+  self-contained. `core.py`, `app.py`, `requirements.txt` and the icons
+  must stay byte-identical (the smoke test checks this).
+- `tests/test_cleaner.py` is now `tests/test_smoke.py` and also checks
+  version consistency, edition parity, author-merge cases that must not
+  merge, and the changelog.
+- CI runs on Python 3.9 and 3.12, validates workflow files and checks
+  that every version location agrees.
+- LICENSE carries the author's name again.
+
+### Fixed
+- Author-merge suggestions no longer pair different people who share a last
+  name and first initial ("John Smith" and "Jane Smith" were suggested for
+  merging). Initials, prefixes and small typos still match.
+- `app.py` failed to import on Python 3.9 (a type annotation needed
+  Python 3.10); it now runs on 3.9 and newer.
+
 ## [1.2.0] — 2026-12-25
 
 ### Added
@@ -109,3 +138,11 @@ separate, differently-scoped script and is not related past this point.
 - GitHub Actions CI: byte-compiles `core.py`/`app.py` and builds the
   Docker image on every push.
 - MIT license.
+
+[Unreleased]: https://github.com/gmwestrup/calibre-library-cleaner/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/gmwestrup/calibre-library-cleaner/compare/v1.1.1...v1.2.0
+[1.1.1]: https://github.com/gmwestrup/calibre-library-cleaner/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/gmwestrup/calibre-library-cleaner/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/gmwestrup/calibre-library-cleaner/releases/tag/v1.0.0
+[0.2.0]: https://github.com/gmwestrup/calibre-library-cleaner/releases/tag/v0.2.0
+[0.1.0]: https://github.com/gmwestrup/calibre-library-cleaner/releases/tag/v0.1.0

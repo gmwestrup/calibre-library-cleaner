@@ -1,62 +1,56 @@
 name: Publish Docker image
 
-# Publishes ghcr.io/<owner>/calibre-library-cleaner for x86 and ARM NAS models.
-#   push to main   -> :latest
-#   push tag v*    -> :latest and :<version from core.py>
-# After the FIRST publish, set the package to Public (see RELEASING.md).
+# Builds docker/Dockerfile and publishes it to GitHub Container Registry:
+#   ghcr.io/<owner>/calibre-library-cleaner:latest   (every push to main that changes docker/)
+#   ghcr.io/<owner>/calibre-library-cleaner:1.2.0    (and :1.2, started by the Release workflow for the v* tag)
+# After the FIRST run, set the package to Public on GitHub (Profile > Packages >
+# calibre-library-cleaner > Package settings) so a NAS can pull without logging in.
 
 on:
   push:
     branches: [main]
+    paths:
+      - "docker/**"
+      - ".github/workflows/docker-publish.yml"
     tags: ["v*"]
   workflow_dispatch:
 
-env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/calibre-library-cleaner
+permissions:
+  contents: read
+  packages: write
 
 jobs:
   publish:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Tests before publishing
-        run: |
-          pip install -r requirements.txt
-          python tests/test_cleaner.py
+      - uses: docker/setup-qemu-action@v3
 
-      - name: Read version from core.py
-        id: ver
-        run: |
-          echo "version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' core.py)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
 
-      - name: Tag must match the version in core.py
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          [ "${GITHUB_REF_NAME#v}" = "${{ steps.ver.outputs.version }}" ] || { echo "::error::tag ${GITHUB_REF_NAME} != core.py ${{ steps.ver.outputs.version }}"; exit 1; }
-
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-
-      - uses: docker/login-action@v4
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v7
+      - name: Image name and tags
+        id: meta
+        uses: docker/metadata-action@v5
         with:
-          context: .
+          images: ghcr.io/${{ github.repository_owner }}/calibre-library-cleaner
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build and push (amd64 + arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./docker
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: |
-            ${{ env.IMAGE }}:latest
-            ${{ env.IMAGE }}:${{ steps.ver.outputs.version }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
